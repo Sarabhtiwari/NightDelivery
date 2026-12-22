@@ -556,13 +556,22 @@ def main():
     bars[-1].set_height(abs(ne["cm_per_order"]))
     ax.axhline(0, color=NAVY, linewidth=1)
     for i, (b, v) in enumerate(zip(bars, vals)):
-        y_pos = (v + 3) if v >= 0 and i in (0, 2) else (b.get_y() + b.get_height() + 3 if v >= 0 else b.get_y() - 7)
-        if i == 1:
-            y_pos = ne["net_rev_per_order"] + 3
-        ax.text(i, y_pos, f"₹{v:+.1f}" if i not in (0, 2, 6) else f"₹{v:.1f}", ha="center", fontsize=8.5, fontweight="bold", color=NAVY)
+        if i == 0:
+            y_pos, lbl, col = v + 3, f"₹{v:.1f}", NAVY
+        elif i == 1:
+            y_pos, lbl, col = ne["net_rev_per_order"] + 3, f"+₹{v:.1f}", NAVY
+        elif i == 2:
+            y_pos, lbl, col = v + 3, f"₹{v:.1f}", NAVY
+        elif i in (3, 4):
+            y_pos, lbl, col = b.get_y() - 7.5, f"−₹{abs(v):.1f}", NAVY
+        elif i == 5:
+            y_pos, lbl, col = b.get_y() - 7.5, f"−₹{abs(v):.1f}", NAVY
+        else:
+            y_pos, lbl, col = ne["cm_per_order"] - 7.5, f"−₹{abs(v):.2f}" if v < 0 else f"₹{v:.2f}", NAVY
+        ax.text(i, y_pos, lbl, ha="center", fontsize=8.5, fontweight="bold", color=col)
     ax.set_title("Night Order Unit Economics Waterfall (INR per Order, Since Launch)", fontsize=12, fontweight="bold", color=NAVY, pad=12)
     ax.set_ylabel("INR per Night Order", color=SLATE)
-    ax.set_ylim(-38, 138)
+    ax.set_ylim(-36, 136)
     ax.grid(axis="y", alpha=0.6)
     fig.tight_layout()
     fig.savefig(CHARTS / "night_waterfall.png", dpi=180)
@@ -575,10 +584,13 @@ def main():
     ax1.barh(cn["city"], cn["cm_per_order"], color=bar_cols, height=0.55)
     ax1.axvline(0, color=NAVY, linewidth=1)
     for i, v in enumerate(cn["cm_per_order"]):
-        ax1.text(v - 1.5, i, f"₹{v:.2f}", va="center", ha="right", fontsize=9, fontweight="bold", color="white" if v < -15 else NAVY)
+        if v < -18:
+            ax1.text(v + 1.8, i, f"−₹{abs(v):.2f}", va="center", ha="left", fontsize=9, fontweight="bold", color="white")
+        else:
+            ax1.text(v - 1.5, i, f"−₹{abs(v):.2f}", va="center", ha="right", fontsize=9, fontweight="bold", color=NAVY)
     ax1.set_title("Night Margin per Order by City", fontsize=11, fontweight="bold", color=NAVY)
     ax1.set_xlabel("Contribution Margin (INR / order)", color=SLATE)
-    ax1.set_xlim(-64, 8)
+    ax1.set_xlim(-62, 6)
     ax1.grid(axis="x", alpha=0.6)
 
     ax2.barh(cn["city"], cn["orders_per_store_night"], color=BLUE, height=0.55, label="Actual orders/store-night")
@@ -589,7 +601,7 @@ def main():
     ax2.set_title("Night Order Density vs. Breakeven", fontsize=11, fontweight="bold", color=NAVY)
     ax2.set_xlabel("Orders per Night-Enabled Store per Night", color=SLATE)
     ax2.set_xlim(0, 58)
-    ax2.legend(frameon=False, fontsize=8, loc="lower right")
+    ax2.legend(frameon=True, facecolor="white", edgecolor="#E2E8F0", fontsize=7.8, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2)
     ax2.grid(axis="x", alpha=0.6)
     fig.tight_layout()
     fig.savefig(CHARTS / "city_night_economics.png", dpi=180)
@@ -626,7 +638,7 @@ def main():
     ax.axvline(last_date, color=SLATE, linestyle=":", linewidth=1.2)
     ax.set_title("Daily Night Orders: Actual (8 Weeks) & 4-Week Forecast", fontsize=11.5, fontweight="bold", color=NAVY, pad=10)
     ax.set_ylabel("Night Orders per Day (00–04 IST)", color=SLATE)
-    ax.legend(frameon=False, fontsize=8.5, loc="upper left")
+    ax.legend(frameon=True, facecolor="white", edgecolor="#E2E8F0", fontsize=8.5, loc="upper right")
     ax.grid(axis="y", alpha=0.6)
     fig.autofmt_xdate()
     fig.tight_layout()
