@@ -1,0 +1,27 @@
+# Raw downloaded archive & large uncleaned files (keep repo small)
+data/raw/
+*.zip
+
+# Local database regenerated from scripts
+*.duckdb
+*.duckdb.wal
+
+# Python & Jupyter caches
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Secrets
+.env
+*.key
+.streamlit/secrets.toml
