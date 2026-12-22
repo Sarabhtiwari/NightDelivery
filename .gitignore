@@ -2,9 +2,11 @@
 data/raw/
 *.zip
 
-# Local database regenerated from scripts
+# Local databases regenerated from scripts
 *.duckdb
 *.duckdb.wal
+*.sqlite
+*.sqlite3
 
 # Python & Jupyter caches
 __pycache__/
