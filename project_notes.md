@@ -143,3 +143,47 @@ Our job is to analyze the data, settle this debate with numbers, and recommend a
 
 ### Q: Any extra doubts raised during Step 2?
 **A:** None — the plan, tools, and deployment flow were clear and confirmed to begin execution.
+
+---
+
+## Step 3: Execution Summary & Walkthrough Prep Cheat-Sheet
+
+### Q: What were the main findings from the data (in simple English)?
+**A:**
+- **CFO is right today:** Night orders lose **₹21.52 per order** (**−₹6.32 Lakh** over 8 weeks). Day orders make **+₹97.17 per order**.
+- **Why nights lose money (two fixable causes, NOT bad demand):**
+  1. **Too many night stores in low-demand cities:** Before store fixed cost, every night order actually makes **+₹48.71** (+₹61.99 with the ₹25 delivery fee). You need ~**47 orders per store-night** to pay off the ₹2,300/store-night fixed cost. **Bengaluru** (45.0 orders/sn, −₹1.77/order) is almost breakeven, while **Hyderabad** (22.6, −₹52.14) and **Gurugram** (23.4, −₹50.65) drive **84% of all night losses**.
+  2. **Free delivery burned ₹2.63 Lakh on a temporary novelty spike:** Overall it looked like +14.85% more night orders/user, **but week-by-week lift crashed from +36.6% (Week 1) to −0.03% (Week 8, p = 0.994)!**
+- **Growth's "habit & halo" claim is not supported:** There is **no positive day halo** (DiD = −0.053 day orders/user, p = 0.089; A/B test on day orders = +0.033, p = 0.275).
+- **Recommended decision:** **Keep Night Owl running — end free delivery immediately and consolidate Hyderabad & Gurugram from 4 → 2 night stores.** Projected turnaround: **−₹6.32 Lakh → +₹1.47 Lakh** per 8 weeks (**+₹7.79 Lakh swing**).
+
+---
+
+### Q: Walkthrough Question 1 — Explain one key data cleaning decision?
+**A:** **Cross-system duplicates & UTC→IST timestamps (plus the `-R` refund trap):**
+- Running a simple `drop_duplicates()` only catches **1,133** exact duplicate rows. After converting **102,224 UTC (`legacy_pos`) timestamps (+05:30 to IST)** and normalizing **13 city spellings down to 4**, deduplicating on `order_id` removes **3,702** total duplicate rows — catching **2,569 hidden cross-system/variant duplicates**!
+- Fixing UTC→IST also prevents **12,164 orders** from landing in the wrong Day/Night bucket (without the fix, night orders look like 23,837 instead of the true **29,343**).
+- Bonus catch: refund rows have a **`-R` suffix** (`O0306630-R`) and are stamped **exactly +6 hours** after the order, so linking via base `order_id` prevents **all 1,357 night refunds** from being misclassified as day refunds.
+
+---
+
+### Q: Walkthrough Question 2 — How did you compute contribution margin?
+**A:** Using the exact formula from `cost_sheet.json` and `cost_rider_by_hour.csv`:
+`Contribution Margin = [0.22 × (GMV − discount) + delivery_fee] − rider_cost_by_hour − ₹7 packaging − night_store_cost`
+- Night store cost = **₹2,300 × 16 night-enabled stores × 56 launch nights = ₹20,60,800** (`₹70.23/order` spread across 29,343 night orders).
+- Even though all 896 store-nights had ≥1 order in this dataset, our SQL query uses a `CROSS JOIN` between `night_enabled` stores and all 56 launch dates so **zero-order store-nights are structurally guaranteed to be included**.
+- We also ran a sensitivity check subtracting 22% margin (night CM: **−₹24.36**) and 100% write-off (**−₹34.44**) of refunded GMV.
+
+---
+
+### Q: Walkthrough Question 3 — Could the experiment result still be wrong?
+**A:** Yes — here are 4 honest checks we ran and limits we flagged:
+1. **Novelty effect (the biggest trap!):** Reporting only the pooled +14.85% lift is wrong for long-term planning because lift decayed −4.26 pp/week down to **−0.03% (p = 0.99)** by Week 8.
+2. **SUTVA / rider interference:** Free-delivery and control users share the **same 16 stores and riders** — extra Week-1 free-delivery demand could slightly slow down or crowd out control orders.
+3. **Tiny signup-date imbalance:** SRM passed (p = 0.34), city passed (p = 0.49), pre-launch orders passed (p = 0.83), and pre-launch GMV passed (p = 0.53), though `signup_date` differed by 2.95 days (p = 0.009 due to N = 42,000 — practically tiny).
+4. **8-week window:** Very slow multi-quarter habit effects cannot be ruled out, though Week 8 convergence makes that unlikely for a pure fee waiver.
+
+---
+
+### Q: Where did AI fail during the project, and how was it caught (M7)?
+**A:** In the first pass of `src/profile_data.py`, joining `REFUNDED` rows directly on `order_id = order_id` returned **0 matched refunds**. Inspecting raw rows revealed the `-R` suffix (`O0306630-R` → `O0306630`) and the `+6h` refund timestamp offset. Stripping `-R` matched **100% (10,005/10,005)** of refunds. We also replaced `df.to_markdown()` (missing `tabulate`) and deprecated Streamlit `use_container_width=True`.
