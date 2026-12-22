@@ -1,0 +1,87 @@
+{
+  "raw_rows": 340249,
+  "issues": [
+    {
+      "id": "UTC_IST_MIXED",
+      "name": "Mixed UTC and IST timestamps",
+      "raw_rows_affected": 102224,
+      "exact_rule": "source_system='legacy_pos' timestamps end with 'Z' (UTC); convert +05:30 to Asia/Kolkata (IST).",
+      "before": "102,224 rows in UTC across 2 systems",
+      "after": "0 rows in UTC; 100% standardized to Asia/Kolkata (IST)"
+    },
+    {
+      "id": "CITY_SPELLINGS",
+      "name": "Inconsistent city spellings, casing, and trailing spaces",
+      "raw_rows_affected": 102359,
+      "exact_rule": "Strip whitespace, lowercase, map Bombay->Mumbai, Bangalore/BLR->Bengaluru, Gurgaon->Gurugram, Hyd->Hyderabad.",
+      "before": "13 distinct city strings (102,359 non-canonical rows)",
+      "after": "4 canonical cities: ['Bengaluru', 'Gurugram', 'Hyderabad', 'Mumbai']"
+    },
+    {
+      "id": "DUPLICATES",
+      "name": "Duplicate order rows (exact + cross-system)",
+      "raw_rows_affected": 3702,
+      "exact_rule": "Deduplicate on order_id after UTC->IST conversion and city normalization (preferring source_system='app').",
+      "before": "340,249 rows (1,133 exact duplicates; 2,569 cross-system/variant duplicates)",
+      "after": "336,547 unique order_id rows (0 duplicates)",
+      "breakdown_removed": {
+        "CANCELLED|test=False": 101,
+        "CANCELLED|test=True": 1,
+        "DELIVERED|test=False": 3461,
+        "DELIVERED|test=True": 16,
+        "REFUNDED|test=False": 123
+      }
+    },
+    {
+      "id": "TEST_ORDERS",
+      "name": "Internal QA test orders",
+      "raw_rows_affected": 917,
+      "exact_rule": "Exclude rows where is_test=True (all belong to customer_id='C_TEST_QA').",
+      "before": "917 raw test rows (900 after deduplication)",
+      "after": "0 test rows",
+      "breakdown_removed_after_dedup": {
+        "DELIVERED": 870,
+        "CANCELLED": 30
+      }
+    },
+    {
+      "id": "REFUNDS_NEGATIVE_ROWS",
+      "name": "Refunds recorded as separate negative-GMV rows with '-R' suffix",
+      "raw_rows_affected": 10128,
+      "exact_rule": "Separate REFUNDED rows, strip '-R' to link to original DELIVERED order_id (not refund's own +6h timestamp).",
+      "before": "10,128 raw refund rows (10,005 unique after dedup); 4,303 cross day/night boundary if using refund timestamp",
+      "after": "10,005 clean refunds linked 100% to delivered orders; 0 negative GMV rows in orders_delivered"
+    },
+    {
+      "id": "CANCELLED_EXCLUDED",
+      "name": "Cancelled orders excluded from delivered-order metrics",
+      "raw_rows_affected": 8793,
+      "exact_rule": "Keep in orders_cancelled table for transparency; exclude from delivered-order KPIs per brief.",
+      "before": "8,793 raw cancelled rows (8,661 unique non-test)",
+      "after": "0 cancelled rows in orders_delivered"
+    }
+  ],
+  "utc_night_impact": {
+    "naive_night_orders_since_launch": 23837,
+    "fixed_night_orders_since_launch": 29343,
+    "total_misclassified": 12164,
+    "false_night_orders": 3329,
+    "missed_night_orders": 8835
+  },
+  "final_counts": {
+    "raw_rows": 340249,
+    "after_dedup": 336547,
+    "after_test_removal": 335647,
+    "orders_delivered": 316981,
+    "orders_delivered_pre_launch": 143255,
+    "orders_delivered_since_launch": 173726,
+    "night_orders_since_launch": 29343,
+    "day_orders_since_launch": 144383,
+    "orders_cancelled": 8661,
+    "refunds_clean": 10005,
+    "expected_night_store_cost_total": 2060800.0,
+    "night_enabled_stores": 16,
+    "launch_days": 56,
+    "zero_order_store_nights": 0
+  }
+}
